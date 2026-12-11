@@ -1,0 +1,23 @@
+LOCAL IMAGE SOURCES
+===================
+
+Homepage castle photograph
+- Local file: hogwarts-home.jpg
+- Source: https://commons.wikimedia.org/wiki/File:Alnwick_Castle_during_full_moon.jpg
+- Photograph: Lcpower08
+- License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+- License: https://creativecommons.org/licenses/by-sa/4.0/
+- The image is used without modification.
+
+Film poster files in films/
+- ida-2013.jpg — https://www.senscritique.com/film/ida/10733337
+- winter-sleep-2014.jpg — https://www.paradisecity-films.com/winter-sleep
+- east-of-eden-1955.jpg — https://www.impawards.com/1955/east_of_eden_ver4_xxlg.html
+- persona-1966.jpg — https://posteritati.com/film/6287/persona
+- dekalog-1989.jpg — https://www.themoviedb.org/tv/42699-dekalog/images/posters
+- arrival-2016.jpg — https://www.impawards.com/2016/arrival_ver12_xxlg.html
+- oppenheimer-2023.jpg — https://www.paramountabilene.com/event-calendar/2024-special-event-film/oppenheimer
+- taste-of-cherry-1997.jpg — https://www.imdb.com/title/tt0120265/mediaviewer/rm1973761/
+- there-will-be-blood-2007.jpg — https://www.moviemeter.nl/film/42579
+
+Film poster artwork is included only to identify the films in this personal archive; the artwork remains with its respective rights holders.
