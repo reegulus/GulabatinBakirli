@@ -16,6 +16,9 @@
   const body = document.body;
   function storageGet(key) { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
   function storageSet(key, value) { try { window.localStorage.setItem(key, value); return true; } catch (error) { return false; } }
+  function recordStorageGet(key) { try { return window.sessionStorage.getItem(key); } catch (error) { return null; } }
+  function recordStorageSet(key, value) { try { window.sessionStorage.setItem(key, value); return true; } catch (error) { return false; } }
+  try { window.localStorage.removeItem(RECORD_KEY); } catch (error) { /* Storage may be unavailable. */ }
   function showToast(message) {
     const toast = document.getElementById('gameToast');
     toast.textContent = message;
@@ -69,7 +72,7 @@
   let savedRun = readSavedRun();
   let highestCompletedInterestLevel = 0;
   let score = savedRun ? savedRun.score : 0;
-  let highScore = Math.max(0, Number.parseInt(storageGet(RECORD_KEY), 10) || 0);
+  let highScore = Math.max(0, Number.parseInt(recordStorageGet(RECORD_KEY), 10) || 0);
   let newRecord = false;
   let distance = 0;
   let scroll = 0;
@@ -187,7 +190,7 @@
     newRecord = score > highScore;
     if (newRecord) {
       highScore = score;
-      storageSet(RECORD_KEY, String(highScore));
+      recordStorageSet(RECORD_KEY, String(highScore));
     }
     const prefix = mode === 'victory' ? 'victory' : 'gameOver';
     document.getElementById(`${prefix}Score`).textContent = score.toLocaleString();
