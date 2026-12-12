@@ -3,6 +3,13 @@
   const HOUSE_KEY = 'chronicles-of-me-house-v1';
   const FLIGHT_KEY = 'chronicles-of-me-flight-v1';
   const RECORD_KEY = 'chronicles-of-me-flight-record-v1';
+  const INTEREST_PROGRESS_KEY = 'chronicles-of-me-flight-interest-progress-v1';
+  const INTEREST_REWARDS = {
+    1: { name: 'PHILOSOPHY', id: 'philosophy' },
+    2: { name: 'CINEMA', id: 'cinema' },
+    3: { name: 'BOOKS', id: 'bookshelf' },
+    4: { name: 'MUSIC', id: 'music' }
+  };
   const FLIGHT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Space', 'w']);
   const HOUSES = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
   const HOUSE_EMBLEMS = { gryffindor: '🦁', slytherin: '🐍', ravenclaw: '🦅', hufflepuff: '🦡' };
@@ -22,9 +29,11 @@
   body.classList.add(`theme-${selectedHouse}`);
   const houseMark = document.getElementById('gameHouseMark');
   const houseName = document.getElementById('gameHouseName');
-  houseMark.textContent = HOUSE_EMBLEMS[selectedHouse];
-  houseMark.setAttribute('aria-label', `${selectedHouse} house`);
-  houseName.textContent = selectedHouse[0].toUpperCase() + selectedHouse.slice(1);
+  if (houseMark) {
+    houseMark.textContent = HOUSE_EMBLEMS[selectedHouse];
+    houseMark.setAttribute('aria-label', `${selectedHouse} house`);
+  }
+  if (houseName) houseName.textContent = selectedHouse[0].toUpperCase() + selectedHouse.slice(1);
   // Broomstick Flight: one continuous five-level arcade game, not separate puzzles.
   const canvas = document.getElementById('flightCanvas');
   const flightShell = document.getElementById('flightGame');
@@ -58,6 +67,9 @@
   let nextLevel = 1;
   let lives = 3;
   let savedRun = readSavedRun();
+  const savedInterestProgress = readInterestProgress();
+  let highestCompletedInterestLevel = savedInterestProgress.level;
+  let gameCompleted = savedInterestProgress.completed;
   let score = savedRun ? savedRun.score : 0;
   let highScore = Math.max(0, Number.parseInt(storageGet(RECORD_KEY), 10) || 0);
   let newRecord = false;
@@ -80,6 +92,11 @@
   const particles = [];
   const player = { x: 145, y: 250, vx: 0, vy: 0, tilt: 0 };
   const pauseButton = document.getElementById('pauseFlight');
+  const levelUnlockReward = document.getElementById('levelUnlockReward');
+  const levelUnlockLink = document.getElementById('levelUnlockLink');
+  const flightTrophyReward = document.getElementById('flightTrophyReward');
+  const flightTrophyStatus = document.getElementById('flightTrophyStatus');
+  const briefingComplete = document.getElementById('briefingComplete');
   let laneCursor = 0;
   let audioContext = null;
 
@@ -94,6 +111,29 @@
       if (!saved || !saved.active || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > 5 || !Number.isInteger(saved.lives) || saved.lives < 1 || saved.lives > 3) return null;
       return { level: saved.level, lives: saved.lives, completed: Math.max(0, Math.min(4, Number(saved.completed) || 0)), score: Math.max(0, Number(saved.score) || 0) };
     } catch (error) { return null; }
+  }
+  function readInterestProgress() {
+    try {
+      const saved = JSON.parse(storageGet(INTEREST_PROGRESS_KEY) || 'null');
+      if (!saved) return { level: 0, completed: false };
+      const level = Math.max(0, Math.min(5, Number(saved.level) || 0));
+      return { level, completed: Boolean(saved.completed) || level >= 5 };
+    } catch (error) { return { level: 0, completed: false }; }
+  }
+  function applyInterestProgress() {
+    document.querySelectorAll('[data-interest-level]').forEach(section => {
+      section.hidden = Number(section.dataset.interestLevel) > highestCompletedInterestLevel;
+    });
+    if (flightTrophyReward) flightTrophyReward.hidden = !gameCompleted;
+    if (flightTrophyStatus) flightTrophyStatus.hidden = !gameCompleted;
+    if (briefingComplete) briefingComplete.hidden = !gameCompleted;
+  }
+  function unlockCompletedLevel(number) {
+    highestCompletedInterestLevel = Math.max(highestCompletedInterestLevel, number);
+    if (number >= 5) gameCompleted = true;
+    storageSet(INTEREST_PROGRESS_KEY, JSON.stringify({ level: highestCompletedInterestLevel, completed: gameCompleted }));
+    applyInterestProgress();
+    return INTEREST_REWARDS[number] || null;
   }
   function saveRun(active = true, levelOverride = level) {
     const data = { active, level: levelOverride, lives, completed: completedLevels, score };
@@ -125,7 +165,8 @@
     livesHost.setAttribute('aria-label', `${lives} of 3 lives remaining`);
     document.getElementById('flightScore').textContent = score.toLocaleString();
     document.getElementById('flightRecord').textContent = highScore.toLocaleString();
-    const percent = Math.min(100, Math.floor(distance / LEVEL_DISTANCE * 100));
+    const finishDistance = LEVEL_DISTANCE - player.x / (flightLevels[level - 1].speed / flightLevels[level - 1].pace);
+    const percent = Math.min(100, Math.floor(distance / finishDistance * 100));
     document.getElementById('flightProgressText').textContent = `${percent}%`;
     document.getElementById('flightProgressBar').style.width = `${percent}%`;
     document.getElementById('flightProgressTrack').setAttribute('aria-valuenow', String(percent));
@@ -197,6 +238,8 @@
     flightShell.classList.add('is-playing');
     setVisibleScreen('run');
     flightOverlayMessage.hidden = true;
+    if (levelUnlockReward) levelUnlockReward.hidden = true;
+    if (levelUnlockLink) levelUnlockLink.hidden = true;
     pauseButton.textContent = 'Ⅱ';
     pauseButton.setAttribute('aria-label', 'Pause flight');
     updateFlightHud();
@@ -232,6 +275,7 @@
     clearFlightInput();
     flightShell.classList.remove('is-playing');
     completedLevels = Math.max(completedLevels, level);
+    const interestReward = unlockCompletedLevel(level);
     const kicker = document.getElementById('levelClearKicker');
     const title = document.getElementById('levelClearTitle');
     const copy = document.getElementById('levelClearCopy');
@@ -240,12 +284,22 @@
       nextLevel = level + 1;
       kicker.textContent = `LEVEL ${level} COMPLETE`;
       title.textContent = flightLevels[level - 1].title + ' clear.';
-      copy.textContent = `You made it through with ${lives} ${lives === 1 ? 'life' : 'lives'} remaining. The next stretch is faster.`;
+      const unlockMessage = interestReward ? ` ${interestReward.name} is now unlocked.` : '';
+      copy.textContent = `You made it through with ${lives} ${lives === 1 ? 'life' : 'lives'} remaining.${unlockMessage} The next stretch is faster.`;
+      if (levelUnlockReward && interestReward) {
+        levelUnlockReward.hidden = false;
+        levelUnlockReward.textContent = `${interestReward.name} UNLOCKED`;
+      }
+      if (levelUnlockLink && interestReward) {
+        levelUnlockLink.href = `#${interestReward.id}`;
+        levelUnlockLink.hidden = false;
+      }
       nextButton.hidden = false;
       nextButton.innerHTML = `Fly to Level ${nextLevel} <span aria-hidden="true">→</span>`;
       saveRun(true, nextLevel);
       setVisibleScreen('clear');
     } else {
+      document.getElementById('levelClearKicker').textContent = 'FINAL FLIGHT COMPLETE';
       saveRun(false);
       mode = 'victory';
       finishRun();
@@ -276,6 +330,10 @@
     if (lane === 0) return 66 + Math.random() * 78;
     if (lane === 1) return GAME_HEIGHT * .38 + Math.random() * GAME_HEIGHT * .24;
     return GAME_HEIGHT - 66 - Math.random() * 78;
+  }
+  function finishLineX(distanceValue = distance) {
+    const config = flightLevels[level - 1];
+    return (LEVEL_DISTANCE - distanceValue) * (config.speed / config.pace);
   }
   function chooseHazardType(allowWolf = true) {
     const config = flightLevels[level - 1];
@@ -367,6 +425,7 @@
   }
   function updateFlight(dt) {
     const config = flightLevels[level - 1];
+    const finishXBefore = finishLineX();
     elapsed += dt;
     distance += dt * config.pace;
     scroll += dt * config.speed;
@@ -381,12 +440,12 @@
     player.vy += (verticalInput * 350 - player.vy) * Math.min(1, dt * 9);
     player.y = Math.max(42, Math.min(GAME_HEIGHT - 42, player.y + player.vy * dt));
     player.tilt = Math.max(-.2, Math.min(.2, player.vy / 1800));
-    if (spawnClock <= 0) {
+    if (spawnClock <= 0 && finishXBefore > GAME_WIDTH + 320) {
       spawnObstacle();
       spawnClock = config.gap * (.86 + Math.random() * .28);
     }
     collectibleClock -= dt;
-    if (collectibleClock <= 0) {
+    if (collectibleClock <= 0 && finishXBefore > GAME_WIDTH + 80) {
       spawnCollectible();
       collectibleClock = config.collectibleGap * (.83 + Math.random() * .4);
     }
@@ -478,7 +537,8 @@
       if (particle.life <= 0) particles.splice(index, 1);
     }
     updateFlightHud();
-    if (mode === 'playing' && distance >= LEVEL_DISTANCE) completeLevel();
+    const finishXAfter = finishLineX();
+    if (mode === 'playing' && finishXBefore > player.x && finishXAfter <= player.x) completeLevel();
   }
 
   function getHouseColour(variable) {
@@ -640,12 +700,41 @@
     }
     ctx.restore();
   }
+  function drawFinishLine() {
+    const x = finishLineX();
+    if (x > GAME_WIDTH + 30 || x < -30) return;
+    const ctx = flightCanvasContext;
+    const width = 20;
+    ctx.save();
+    ctx.globalAlpha = .92;
+    ctx.shadowBlur = 13;
+    ctx.shadowColor = getHouseColour('--house-secondary');
+    for (let row = 0, y = 0; y < GAME_HEIGHT; row += 1, y += 18) {
+      ctx.fillStyle = row % 2 === 0 ? '#f0dfb5' : '#17151a';
+      ctx.fillRect(x, y, width / 2, Math.min(18, GAME_HEIGHT - y));
+      ctx.fillStyle = row % 2 === 0 ? '#17151a' : getHouseColour('--house-secondary');
+      ctx.fillRect(x + width / 2, y, width / 2, Math.min(18, GAME_HEIGHT - y));
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(13,14,20,.94)';
+    ctx.fillRect(x - 42, 18, 104, 30);
+    ctx.strokeStyle = getHouseColour('--house-secondary');
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - 42, 18, 104, 30);
+    ctx.fillStyle = getHouseColour('--house-secondary');
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('FINISH', x + 10, 33);
+    ctx.restore();
+  }
   function drawFlight() {
     const ctx = flightCanvasContext;
     if (!ctx) return;
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - .5) * 11, (Math.random() - .5) * 8);
     drawBackground();
+    drawFinishLine();
     obstacles.forEach(drawObstacle);
     collectibles.forEach(drawCollectible);
     spells.forEach(shot => {
@@ -765,5 +854,8 @@
     button.addEventListener('contextmenu', event => event.preventDefault());
   });
 
-
+  applyInterestProgress();
+  updateInstructionsRecord();
+  setVisibleScreen('instructions');
+  drawFlight();
 })();

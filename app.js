@@ -24,6 +24,8 @@
   const currentHouseLabel = document.getElementById('currentHouse');
   const currentHouseEmblem = document.getElementById('currentHouseEmblem');
   const portfolioGameHouseMark = document.getElementById('portfolioGameHouseMark');
+  const embeddedGameHouseMark = document.getElementById('gameHouseMark');
+  const embeddedGameHouseName = document.getElementById('gameHouseName');
   let lastFocused = null;
   let toastTimer;
   let currentHouse = 'ravenclaw';
@@ -44,6 +46,8 @@
     currentHouseLabel.textContent = HOUSE_NAMES[house];
     currentHouseEmblem.textContent = HOUSE_EMBLEMS[house];
     if (portfolioGameHouseMark) portfolioGameHouseMark.textContent = HOUSE_EMBLEMS[house];
+    if (embeddedGameHouseMark) embeddedGameHouseMark.textContent = HOUSE_EMBLEMS[house];
+    if (embeddedGameHouseName) embeddedGameHouseName.textContent = HOUSE_NAMES[house];
     houseButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.house === house)));
     if (persist && !storageSet(HOUSE_KEY, house)) showToast('House changed for this visit; browser storage is unavailable.');
     return true;

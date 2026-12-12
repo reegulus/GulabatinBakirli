@@ -41,3 +41,21 @@ body.game-page{position:relative;width:100%;height:100svh;min-height:100svh;marg
 @media(max-width:480px){.game-shell .flight-run{padding-top:95px}.game-house-label{top:14px;right:11px}.game-house-label strong{font-size:12px}.game-house-label>span:first-child{font-size:17px}.game-shell .flight-canvas-wrap,.game-shell .flight-canvas-wrap canvas{max-height:calc(100svh - 290px)}.game-shell .flight-instruction{font-size:10px}.game-shell .flight-level-clear,.game-shell .flight-ending{min-height:100svh;padding:25px 16px}}
 @media(max-width:560px){.game-shell .flight-instructions{width:calc(100% - 16px);padding:20px 15px}.instructions-heading>p:last-child{font-size:14px}.instruction-list p{font-size:12px;gap:8px}.instruction-key{min-width:52px;padding:4px}.instruction-legend{gap:3px;padding:9px}.legend-creature{gap:7px}.legend-art{width:28px;height:28px;font-size:16px}.legend-creature strong{font-size:13px}.legend-creature small{font-size:7px}.flight-attack-status{font-size:8px}.flight-cast{gap:4px;padding:5px 7px}.flight-cast small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.game-back-link,.game-toast{transition:none}}
+
+.flight-trophy-reward{display:flex;align-items:center;gap:20px;width:min(720px,calc(100% - 32px));margin:0 auto 18px;padding:15px 22px;border:1px solid var(--house-secondary);background:linear-gradient(100deg,color-mix(in srgb,var(--house-main) 42%,#12141a),rgba(12,14,20,.94));box-shadow:0 12px 34px #0006}
+.flight-trophy-reward[hidden],.flight-trophy-status[hidden],.level-unlock-reward[hidden],.level-unlock-link[hidden]{display:none!important}
+.flight-trophy-art{display:grid;place-items:center;flex:none;width:clamp(92px,12vw,142px);height:clamp(92px,12vw,142px);margin:0 auto 12px;color:var(--house-secondary);filter:drop-shadow(0 0 16px color-mix(in srgb,var(--house-accent) 62%,transparent));animation:trophy-glow 2.5s ease-in-out infinite alternate}
+.flight-trophy-art svg{display:block;width:100%;height:100%}
+.flight-trophy-reward .flight-trophy-art{width:68px;height:68px;margin:0}
+.flight-trophy-reward .entry-kicker{margin-bottom:3px}
+.flight-trophy-reward h3{margin:0 0 3px;color:var(--house-secondary);font:600 22px var(--serif)}
+.flight-trophy-reward p:last-child{margin:0;color:#c8c0b1;font:14px/1.45 var(--serif)}
+.flight-trophy-status{width:min(720px,calc(100% - 32px));margin:0 auto 12px;padding:8px 12px;border-left:2px solid var(--house-secondary);background:color-mix(in srgb,var(--house-main) 34%,rgba(12,14,20,.84));color:var(--house-secondary);font:600 10px var(--sans);letter-spacing:.1em}
+.level-unlock-reward{margin:12px 0 5px;color:var(--house-secondary);font:600 12px var(--sans);letter-spacing:.18em;text-shadow:0 0 14px color-mix(in srgb,var(--house-accent) 55%,transparent)}
+.level-unlock-link{display:inline-block;margin:0 0 16px;padding:5px 0;border-bottom:1px solid var(--house-secondary);color:var(--house-secondary);font:italic 15px var(--serif)}
+.level-unlock-link:hover,.level-unlock-link:focus-visible{color:#fff;outline-color:var(--house-secondary)}
+.flight-victory .flight-trophy-art{width:clamp(116px,16vw,176px);height:clamp(116px,16vw,176px)}
+.embedded-game .game-house-label{position:absolute}
+@keyframes trophy-glow{from{transform:translateY(0) scale(.98);filter:drop-shadow(0 0 9px color-mix(in srgb,var(--house-accent) 45%,transparent))}to{transform:translateY(-4px) scale(1.03);filter:drop-shadow(0 0 23px color-mix(in srgb,var(--house-secondary) 75%,transparent))}}
+@media(max-width:560px){.flight-trophy-reward{gap:12px;padding:12px}.flight-trophy-reward .flight-trophy-art{width:54px;height:54px}.flight-trophy-reward h3{font-size:19px}.flight-trophy-reward p:last-child{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.flight-trophy-art{animation:none}}
