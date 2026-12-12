@@ -10,7 +10,7 @@
     3: { name: 'BOOKS', id: 'bookshelf' },
     4: { name: 'MUSIC', id: 'music' }
   };
-  const FLIGHT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Space', 'w']);
+  const FLIGHT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Space']);
   const HOUSES = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
   const HOUSE_EMBLEMS = { gryffindor: '🦁', slytherin: '🐍', ravenclaw: '🦅', hufflepuff: '🦡' };
   const body = document.body;
@@ -79,7 +79,6 @@
   let elapsed = 0;
   let spawnClock = 0;
   let spellCooldown = 0;
-  let wolfCooldown = 0;
   let collectibleClock = 1.1;
   let hitCooldown = 0;
   let hitFlash = 0;
@@ -88,7 +87,6 @@
   let frameRequest = 0;
   const obstacles = [];
   const spells = [];
-  const wolfSpells = [];
   const collectibles = [];
   const particles = [];
   const player = { x: 145, y: 250, vx: 0, vy: 0, tilt: 0 };
@@ -180,11 +178,8 @@
   }
   function updateAttackStatus() {
     const lightReady = document.getElementById('lightSpellStatus');
-    const wolfReady = document.getElementById('wolfSpellStatus');
     lightReady.textContent = spellCooldown > 0 ? `✦ LIGHT · ${spellCooldown.toFixed(1)}s` : '✦ LIGHT · SPACE READY';
-    wolfReady.textContent = wolfCooldown > 0 ? `✧ WARD · ${wolfCooldown.toFixed(1)}s` : '✧ WARD · W READY';
     lightReady.classList.toggle('attack-ready', spellCooldown <= 0);
-    wolfReady.classList.toggle('attack-ready', wolfCooldown <= 0);
   }
   function finishRun() {
     newRecord = score > highScore;
@@ -226,7 +221,6 @@
     spawnClock = .48;
     collectibleClock = .9;
     spellCooldown = 0;
-    wolfCooldown = 0;
     hitCooldown = 0;
     hitFlash = 0;
     shake = 0;
@@ -236,7 +230,6 @@
     player.vy = 0;
     obstacles.length = 0;
     spells.length = 0;
-    wolfSpells.length = 0;
     collectibles.length = 0;
     particles.length = 0;
     clearFlightInput();
@@ -406,13 +399,6 @@
     spells.push({ x: player.x + 31, y: player.y - 1, vx: 650, life: 1.45, phase: Math.random() * 5 });
     updateAttackStatus();
   }
-  function castWolfWard() {
-    if (mode !== 'playing' || wolfCooldown > 0) return;
-    wolfCooldown = .95;
-    wolfSpells.push({ x: player.x + 30, y: player.y, vx: 555, life: 1.6, phase: Math.random() * 5 });
-    updateAttackStatus();
-  }
-
   function overlapsPlayer(item) {
     const px = player.x, py = player.y;
     const padding = item.type === 'spider' ? 4 : 0;
@@ -458,7 +444,6 @@
     scroll += dt * config.speed;
     spawnClock -= dt;
     spellCooldown = Math.max(0, spellCooldown - dt);
-    wolfCooldown = Math.max(0, wolfCooldown - dt);
     hitCooldown = Math.max(0, hitCooldown - dt);
     hitFlash = Math.max(0, hitFlash - dt);
     shake = Math.max(0, shake - dt);
@@ -518,8 +503,8 @@
       let removed = false;
       for (let obstacleIndex = obstacles.length - 1; obstacleIndex >= 0; obstacleIndex -= 1) {
         const target = obstacles[obstacleIndex];
-        if (target.type === 'dementor' && Math.hypot(shot.x - target.x, shot.y - target.y) < 34) {
-          burst(target.x, target.y, '#d8eeff');
+        if ((target.type === 'dementor' || target.type === 'werewolf') && Math.hypot(shot.x - target.x, shot.y - target.y) < (target.type === 'werewolf' ? 39 : 34)) {
+          burst(target.x, target.y, target.type === 'werewolf' ? '#f2b66f' : '#d8eeff');
           obstacles.splice(obstacleIndex, 1);
           spells.splice(index, 1);
           removed = true;
@@ -527,23 +512,6 @@
         }
       }
       if (!removed && (shot.x > GAME_WIDTH + 25 || shot.life <= 0)) spells.splice(index, 1);
-    }
-    for (let index = wolfSpells.length - 1; index >= 0; index -= 1) {
-      const shot = wolfSpells[index];
-      shot.x += shot.vx * dt;
-      shot.life -= dt;
-      let removed = false;
-      for (let obstacleIndex = obstacles.length - 1; obstacleIndex >= 0; obstacleIndex -= 1) {
-        const target = obstacles[obstacleIndex];
-        if (target.type === 'werewolf' && Math.hypot(shot.x - target.x, shot.y - target.y) < 39) {
-          burst(target.x, target.y, '#f2b66f');
-          obstacles.splice(obstacleIndex, 1);
-          wolfSpells.splice(index, 1);
-          removed = true;
-          break;
-        }
-      }
-      if (!removed && (shot.x > GAME_WIDTH + 25 || shot.life <= 0)) wolfSpells.splice(index, 1);
     }
     if (hitCooldown <= 0) {
       const obstacleIndex = obstacles.findIndex(overlapsPlayer);
@@ -772,12 +740,6 @@
       ctx.fillStyle = '#f4fbff'; ctx.beginPath(); ctx.ellipse(shot.x, shot.y, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#a6d9ff'; ctx.beginPath(); ctx.ellipse(shot.x - 10, shot.y, 8, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     });
-    wolfSpells.forEach(shot => {
-      ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(elapsed * 7 + shot.phase);
-      ctx.shadowBlur = 20; ctx.shadowColor = '#f1a35d'; ctx.strokeStyle = '#f3b66f'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(0, -9); ctx.lineTo(13, 0); ctx.lineTo(0, 9); ctx.closePath(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,175,86,.34)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    });
     particles.forEach(particle => {
       ctx.globalAlpha = Math.max(0, particle.life / particle.max);
       ctx.fillStyle = particle.colour; ctx.beginPath(); ctx.arc(particle.x, particle.y, 3, 0, Math.PI * 2); ctx.fill();
@@ -831,7 +793,6 @@
   function normalizeKey(key) {
     if (key === ' ' || key === 'Spacebar') return 'Space';
     const lower = key.toLowerCase();
-    if (lower === 'w') return 'w';
     return key;
   }
   function handleKeyDown(event) {
@@ -849,7 +810,6 @@
       heldFlightKeys.add(key);
       if (key === 'ArrowUp' || key === 'ArrowDown') keys[key] = true;
       else if (!event.repeat && key === 'Space') castLightSpell();
-      else if (!event.repeat && key === 'w') castWolfWard();
     }
   }
   function handleKeyUp(event) {
@@ -875,7 +835,6 @@
       if (mode === 'playing') {
         if (key === 'ArrowUp' || key === 'ArrowDown') keys[key] = true;
         else if (key === 'Space') castLightSpell();
-        else if (key === 'w') castWolfWard();
       }
     });
     const release = () => { keys[key] = false; };
