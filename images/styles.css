@@ -131,3 +131,5 @@ main,.site-footer{position:relative;z-index:1}.section-shell{width:min(1080px,ca
 .about-subnav{display:flex;flex-wrap:wrap;gap:18px;margin:22px 0 2px;padding:11px 0;border-block:1px solid var(--line)}
 .about-subnav a{color:var(--house-secondary);font:italic 16px var(--serif);text-underline-offset:4px}
 .about-subnav a:hover,.about-subnav a:focus-visible{color:var(--ink)}
+
+[data-interest-level][hidden]{display:none!important}

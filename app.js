@@ -111,38 +111,6 @@
     sections.forEach(section => observer.observe(section));
   }
 
-  // Original shelf styling is applied to local, editable book catalogue entries.
-  const books = [
-    { title: 'East of Eden', author: 'John Steinbeck', color: '#70402f', height: 186 },
-    { title: 'Crime and Punishment', author: 'Fyodor Dostoevsky', color: '#283c4a', height: 202 },
-    { title: 'The Brothers Karamazov', author: 'Fyodor Dostoevsky', color: '#59402b', height: 177 },
-    { title: 'One Hundred Years of Solitude', author: 'Gabriel García Márquez', color: '#526044', height: 209 },
-    { title: 'Days in the Caucasus', author: 'Banine', color: '#794d42', height: 181 },
-    { title: 'Critique of Pure Reason', author: 'Immanuel Kant', color: '#354f6c', height: 198 },
-    { title: 'Meditations', author: 'Marcus Aurelius', color: '#68623e', height: 171 }
-  ];
-  const films = [
-    { title: 'Ida', year: '2013', poster: 'images/films/ida-2013.jpg', mark: 'I' },
-    { title: 'Winter Sleep', year: '2014', poster: 'images/films/winter-sleep-2014.jpg', mark: 'W' },
-    { title: 'East of Eden', year: '1955', poster: 'images/films/east-of-eden-1955.jpg', mark: 'E' },
-    { title: 'Persona', year: '1966', poster: 'images/films/persona-1966.jpg', mark: 'P' },
-    { title: 'Dekalog', year: '1989', poster: 'images/films/dekalog-1989.jpg', mark: 'D' },
-    { title: 'Arrival', year: '2016', poster: 'images/films/arrival-2016.jpg', mark: 'A' },
-    { title: 'Oppenheimer', year: '2023', poster: 'images/films/oppenheimer-2023.jpg', mark: 'O' },
-    { title: 'Taste of Cherry', year: '1997', poster: 'images/films/taste-of-cherry-1997.jpg', mark: 'C' },
-    { title: 'There Will Be Blood', year: '2007', poster: 'images/films/there-will-be-blood-2007.jpg', mark: 'B' }
-  ];
-
-  const detailOverlay = document.getElementById('detailOverlay');
-  const detailClose = document.getElementById('detailClose');
-  const detailTitle = document.getElementById('detailTitle');
-  const detailKicker = document.getElementById('detailKicker');
-  const detailAuthor = document.getElementById('detailAuthor');
-  const detailCopy = document.getElementById('detailCopy');
-  const detailNote = document.getElementById('detailNote');
-  const detailPosterFrame = document.getElementById('detailPosterFrame');
-  const detailPoster = document.getElementById('detailPoster');
-  const detailPosterFallback = document.getElementById('detailPosterFallback');
   const projectLightbox = document.getElementById('projectLightbox');
   const projectLightboxImage = document.getElementById('projectLightboxImage');
   const projectLightboxClose = document.getElementById('projectLightboxClose');
@@ -167,84 +135,6 @@
   projectLightbox.addEventListener('click', event => {
     if (event.target === projectLightbox) closeProjectLightbox();
   });
-  let activeNoteKey = '';
-  detailPoster.addEventListener('load', () => {
-    detailPoster.hidden = false;
-    detailPosterFallback.hidden = true;
-  });
-  detailPoster.addEventListener('error', () => {
-    detailPoster.hidden = true;
-    detailPosterFallback.hidden = false;
-  });
-
-  function openDetail(item) {
-    lastFocused = document.activeElement;
-    activeNoteKey = NOTE_PREFIX + item.key;
-    detailTitle.textContent = item.title;
-    detailKicker.textContent = item.kicker;
-    detailAuthor.textContent = item.author || '';
-    detailAuthor.hidden = !item.author;
-    detailCopy.textContent = item.copy || '';
-    detailNote.value = storageGet(activeNoteKey) || '';
-    if (item.poster) {
-      detailPosterFrame.hidden = false;
-      detailPoster.hidden = false;
-      detailPosterFallback.hidden = true;
-      detailPoster.alt = `Film poster for ${item.title} (${item.year})`;
-      detailPoster.src = item.poster;
-    } else {
-      detailPosterFrame.hidden = true;
-    }
-    detailOverlay.hidden = false;
-    detailOverlay.classList.remove('closing');
-    detailClose.focus();
-  }
-  function closeDetail() {
-    detailOverlay.classList.add('closing');
-    window.setTimeout(() => {
-      detailOverlay.hidden = true;
-      detailOverlay.classList.remove('closing');
-      if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
-    }, 200);
-  }
-  detailClose.addEventListener('click', closeDetail);
-  detailOverlay.addEventListener('click', event => { if (event.target === detailOverlay) closeDetail(); });
-  document.getElementById('saveDetailNote').addEventListener('click', () => {
-    if (storageSet(activeNoteKey, detailNote.value)) showToast('Your note is saved in this browser.');
-    else showToast('Could not save; browser storage is unavailable.');
-  });
-
-  function renderBooks() {
-    const shelf = document.getElementById('shelfBooks');
-    books.forEach((book, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'book-spine';
-      button.style.setProperty('--book-height', `${book.height}px`);
-      button.style.background = `linear-gradient(90deg,rgba(0,0,0,.38),transparent 25%,rgba(255,255,255,.08) 52%,rgba(0,0,0,.17)),${book.color}`;
-      button.innerHTML = `<span>${book.title}</span><small>${String(index + 1).padStart(2, '0')}</small>`;
-      button.setAttribute('aria-label', `${book.title} by ${book.author}. Open catalogue note.`);
-      button.addEventListener('click', () => openDetail({ key: `book-${index + 1}`, kicker: 'FROM THE BOOKSHELF', title: book.title, author: book.author, copy: 'Add your own thoughts or interpretation in the note field below.' }));
-      shelf.append(button);
-    });
-  }
-  function renderFilms() {
-    const grid = document.getElementById('cinemaGrid');
-    films.forEach((film, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'film-card';
-      button.setAttribute('aria-label', `Open ${film.title}, ${film.year} film poster and personal notes`);
-      button.innerHTML = `<img class="film-poster" src="${film.poster}" alt="Poster for ${film.title}" loading="lazy"><span class="poster-fallback" aria-hidden="true">${film.mark}</span><span class="film-copy"><small>FILM · ${film.year}</small><strong>${film.title}</strong><span class="film-open-note">Open archive note ↗</span></span>`;
-      const poster = button.querySelector('img');
-      poster.addEventListener('load', () => button.classList.add('has-poster'));
-      poster.addEventListener('error', () => button.classList.remove('has-poster'));
-      if (poster.complete && poster.naturalWidth > 0) button.classList.add('has-poster');
-      button.addEventListener('click', () => openDetail({ key: `film-${index + 1}`, kicker: `FILM ARCHIVE · ${film.year}`, title: film.title, year: film.year, poster: film.poster, copy: '' }));
-      grid.append(button);
-    });
-  }
-
   // Notes remain blank until the visitor writes their own reflection.
   document.querySelectorAll('[data-note]').forEach(field => { field.value = storageGet(NOTE_PREFIX + field.dataset.note) || ''; });
   document.querySelectorAll('[data-save-note]').forEach(button => button.addEventListener('click', () => {
@@ -264,17 +154,14 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       if (!projectLightbox.hidden) closeProjectLightbox();
-      else if (!detailOverlay.hidden) closeDetail();
       else if (!houseOverlay.hidden && HOUSES.includes(storageGet(HOUSE_KEY))) closeHousePicker();
     }
-    const activeOverlay = !projectLightbox.hidden ? projectLightbox : (!detailOverlay.hidden ? detailOverlay : (!houseOverlay.hidden ? houseOverlay : null));
+    const activeOverlay = !projectLightbox.hidden ? projectLightbox : (!houseOverlay.hidden ? houseOverlay : null);
     if (event.key !== 'Tab' || !activeOverlay) return;
-    const focusable = activeOverlay === projectLightbox ? [projectLightboxClose] : (activeOverlay === houseOverlay ? houseButtons : [detailClose, detailNote, document.getElementById('saveDetailNote')]);
+    const focusable = activeOverlay === projectLightbox ? [projectLightboxClose] : houseButtons;
     const first = focusable[0], last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
 
-  renderBooks();
-  renderFilms();
 })();

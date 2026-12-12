@@ -5,7 +5,7 @@
   const RECORD_KEY = 'chronicles-of-me-flight-record-v1';
   const INTEREST_PROGRESS_KEY = 'chronicles-of-me-flight-interest-progress-v1';
   const INTEREST_REWARDS = {
-    1: { name: 'PHILOSOPHY', id: 'philosophy' },
+    1: { name: 'INTERESTS', id: 'interests' },
     2: { name: 'CINEMA', id: 'cinema' },
     3: { name: 'BOOKS', id: 'bookshelf' },
     4: { name: 'MUSIC', id: 'music' }
@@ -67,9 +67,7 @@
   let nextLevel = 1;
   let lives = 3;
   let savedRun = readSavedRun();
-  const savedInterestProgress = readInterestProgress();
-  let highestCompletedInterestLevel = savedInterestProgress.level;
-  let gameCompleted = savedInterestProgress.completed;
+  let highestCompletedInterestLevel = 0;
   let score = savedRun ? savedRun.score : 0;
   let highScore = Math.max(0, Number.parseInt(storageGet(RECORD_KEY), 10) || 0);
   let newRecord = false;
@@ -97,6 +95,10 @@
   const flightTrophyReward = document.getElementById('flightTrophyReward');
   const flightTrophyStatus = document.getElementById('flightTrophyStatus');
   const briefingComplete = document.getElementById('briefingComplete');
+  const unlockedRewards = document.getElementById('unlockedRewards');
+  const rewardPanels = [...document.querySelectorAll('[data-game-reward]')];
+  const nextFlightButton = document.getElementById('nextFlightLevel');
+  const returnToBriefingButton = document.getElementById('returnToBriefing');
   let laneCursor = 0;
   let audioContext = null;
 
@@ -115,23 +117,23 @@
   function readInterestProgress() {
     try {
       const saved = JSON.parse(storageGet(INTEREST_PROGRESS_KEY) || 'null');
-      if (!saved) return { level: 0, completed: false };
-      const level = Math.max(0, Math.min(5, Number(saved.level) || 0));
-      return { level, completed: Boolean(saved.completed) || level >= 5 };
-    } catch (error) { return { level: 0, completed: false }; }
+      if (!saved || !Number.isInteger(Number(saved.level))) return 0;
+      return Math.max(0, Math.min(5, Number(saved.level)));
+    } catch (error) { return 0; }
   }
   function applyInterestProgress() {
-    document.querySelectorAll('[data-interest-level]').forEach(section => {
-      section.hidden = Number(section.dataset.interestLevel) > highestCompletedInterestLevel;
+    document.querySelectorAll('[data-review-reward]').forEach(button => {
+      button.hidden = Number(button.dataset.reviewReward) > highestCompletedInterestLevel;
     });
-    if (flightTrophyReward) flightTrophyReward.hidden = !gameCompleted;
-    if (flightTrophyStatus) flightTrophyStatus.hidden = !gameCompleted;
-    if (briefingComplete) briefingComplete.hidden = !gameCompleted;
+    const completed = highestCompletedInterestLevel >= 5;
+    if (unlockedRewards) unlockedRewards.hidden = highestCompletedInterestLevel < 1;
+    if (flightTrophyReward) flightTrophyReward.hidden = !completed;
+    if (flightTrophyStatus) flightTrophyStatus.hidden = !completed;
+    if (briefingComplete) briefingComplete.hidden = !completed;
   }
   function unlockCompletedLevel(number) {
     highestCompletedInterestLevel = Math.max(highestCompletedInterestLevel, number);
-    if (number >= 5) gameCompleted = true;
-    storageSet(INTEREST_PROGRESS_KEY, JSON.stringify({ level: highestCompletedInterestLevel, completed: gameCompleted }));
+    storageSet(INTEREST_PROGRESS_KEY, JSON.stringify({ level: highestCompletedInterestLevel, completed: highestCompletedInterestLevel >= 5 }));
     applyInterestProgress();
     return INTEREST_REWARDS[number] || null;
   }
@@ -143,6 +145,7 @@
   function updateInstructionsRecord() {
     document.getElementById('instructionRecord').textContent = highScore.toLocaleString();
     resumeButton.hidden = !savedRun;
+    if (unlockedRewards) unlockedRewards.hidden = highestCompletedInterestLevel < 1;
   }
   function setVisibleScreen(screen) {
     flightInstructions.hidden = screen !== 'instructions';
@@ -296,6 +299,9 @@
       }
       nextButton.hidden = false;
       nextButton.innerHTML = `Fly to Level ${nextLevel} <span aria-hidden="true">→</span>`;
+      rewardPanels.forEach(panel => { panel.hidden = Number(panel.dataset.gameReward) !== level; });
+      if (returnToBriefingButton) returnToBriefingButton.hidden = true;
+      flightClear.classList.add('has-interest-reward');
       saveRun(true, nextLevel);
       setVisibleScreen('clear');
     } else {
@@ -305,6 +311,24 @@
       finishRun();
       setVisibleScreen('victory');
     }
+  }
+  function reviewUnlockedReward(number) {
+    if (!INTEREST_REWARDS[number] || number > highestCompletedInterestLevel) return;
+    rewardPanels.forEach(panel => { panel.hidden = Number(panel.dataset.gameReward) !== number; });
+    document.getElementById('levelClearKicker').textContent = 'PREVIOUSLY UNLOCKED REWARD';
+    document.getElementById('levelClearTitle').textContent = INTEREST_REWARDS[number].name;
+    document.getElementById('levelClearCopy').textContent = 'This reward is saved in this browser.';
+    nextFlightButton.hidden = true;
+    if (returnToBriefingButton) returnToBriefingButton.hidden = false;
+    flightClear.classList.add('has-interest-reward');
+    mode = 'clear';
+    setVisibleScreen('clear');
+  }
+  function returnToBriefing() {
+    if (returnToBriefingButton) returnToBriefingButton.hidden = true;
+    flightClear.classList.remove('has-interest-reward');
+    mode = 'instructions';
+    setVisibleScreen('instructions');
   }
   function gameOver() {
     mode = 'gameover';
@@ -773,6 +797,10 @@
   startButton.addEventListener('click', startNewRun);
   resumeButton.addEventListener('click', resumeRun);
   document.getElementById('nextFlightLevel').addEventListener('click', () => startLevel(nextLevel));
+  if (returnToBriefingButton) returnToBriefingButton.addEventListener('click', returnToBriefing);
+  document.querySelectorAll('[data-review-reward]').forEach(button => {
+    button.addEventListener('click', () => reviewUnlockedReward(Number(button.dataset.reviewReward)));
+  });
   document.getElementById('restartFlight').addEventListener('click', startNewRun);
   document.getElementById('restartFlightRun').addEventListener('click', startNewRun);
   document.getElementById('victoryRestartFlight').addEventListener('click', startNewRun);
@@ -854,6 +882,10 @@
     button.addEventListener('contextmenu', event => event.preventDefault());
   });
 
+  // The markup starts hidden. Enforce the zero-progress state before restoring saved unlocks.
+  highestCompletedInterestLevel = 0;
+  applyInterestProgress();
+  highestCompletedInterestLevel = readInterestProgress();
   applyInterestProgress();
   updateInstructionsRecord();
   setVisibleScreen('instructions');
